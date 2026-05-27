@@ -1,8 +1,27 @@
-// api/index.ts
 import "dotenv/config";
-import App from "../src/app.js"; // Subimos un nivel para buscar tu clase App en src
+import express from "express";
+import cookieParser from "cookie-parser";
+import authRoutes from "../src/routes/auth.routes.js";
+import rifasRoutes from "../src/routes/rifas.routes.js";
 
-const appInstance = new App();
+// 1. Inicializar Express directamente, sin envoltorios de clases
+const app = express();
 
-const handler = appInstance.app;
-export default handler;
+// 2. Middlewares esenciales
+app.use((req, res, next) => {
+	if (req.method === 'OPTIONS') {
+		res.status(200).send('OK');
+		return;
+	}
+	next();
+});
+
+app.use(express.json());
+app.use(cookieParser());
+
+// 3. Inyección de rutas
+app.use("/rifas", rifasRoutes.router);
+app.use("/auth", authRoutes.router);
+
+// 4. Exportar la instancia pura que Vercel espera
+export default app;

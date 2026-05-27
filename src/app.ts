@@ -15,18 +15,15 @@ export default class App {
 	}
 
 	private initMiddlewares(): void {
-		// this.app.use(async (req, res, next) => {
-		// 	try {
-		// 		await connectToDatabase();
-		// 		next();
-		// 	} catch (error) {
-		// 		console.error("Error conectando a la base de datos en la petición activa:", error);
-		// 		res.status(500).json({
-		// 			status: "error",
-		// 			message: "No se pudo establecer conexión con la base de datos remota."
-		// 		});
-		// 	}
-		// });
+		this.app.use(
+			cors({
+				origin: ["http://localhost:3000", "https://rifas-frontend.vercel.app", "https://rifas-frontend.rodneymarin.com"],
+				methods: "GET,OPTIONS,PATCH,DELETE,POST,PUT",
+				credentials: true,
+				allowedHeaders: "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization",
+				optionsSuccessStatus: 200
+			})
+		);
 
 		this.app.use((req, res, next) => {
 			if (req.method === 'OPTIONS') {
