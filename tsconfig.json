@@ -23,8 +23,7 @@
 			"./src",
 			"./api"
 		],
-		"allowImportingTsExtensions": true,
-		"noEmit": true,
+		"noEmit": false,
 	},
 	"include": [
 		"src/**/*",
