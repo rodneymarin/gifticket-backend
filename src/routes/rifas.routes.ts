@@ -1,6 +1,6 @@
 import RifasController from "../controllers/rifas.controller.js";
 import AuthMiddleware from "../middlewares/auth.middleware.js";
-import DbConnectionMiddleware from "../middlewares/dbconnection.middleware.ts";
+import DbConnectionMiddleware from "../middlewares/dbconnection.middleware.js";
 import ValidationMiddleware from "../middlewares/validation.middleware.js";
 import rifaSchema, { updateRifaSchema } from "../validations/rifa.schema.js";
 import BaseRouter, { type RouteConfig } from "./router.js";
