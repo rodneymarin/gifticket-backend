@@ -2,7 +2,7 @@
 	"compilerOptions": {
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
-		"target": "esnext",
+		"target": "es2022",
 		"types": [],
 		"sourceMap": true,
 		"declaration": true,
