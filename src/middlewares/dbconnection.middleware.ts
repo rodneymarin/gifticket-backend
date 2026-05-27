@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { connectToDatabase } from "../config/mongo.ts";
+import { connectToDatabase } from "../config/mongo.js";
 
 export default class DbConnectionMiddleware {
 	static async connectToDatabase(req: Request, res: Response, next: NextFunction) {
