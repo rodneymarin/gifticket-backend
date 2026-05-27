@@ -43,7 +43,7 @@ export default class RifasController {
 
 	static async createRifa(req: Request, res: Response): Promise<void> {
 		try {
-			const userId: string = (req as any).userId;
+			const userId = (req as any).userId;
 			const body = (req as any).body;
 			const newRifaData: RifaDBData = {
 				...body,
