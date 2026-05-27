@@ -1,79 +1,76 @@
 import { MongoClient, Db, Collection, type Document } from "mongodb";
 
-let client: MongoClient;
-let database: Db;
+// Usamos el objeto 'global' de Node para mantener la conexión viva entre ejecuciones de la Lambda
+// Esto evita que en desarrollo local con recargas en caliente (hot reload) se dupliquen las conexiones.
+let cachedClient: MongoClient | null = (global as any).mongoClient || null;
+let cachedDb: Db | null = (global as any).mongoDb || null;
 
-async function _connectToDatabase(): Promise<Db> {
-	// Return existing connection if already established
-	// This prevents creating multiple connections unnecessarily
-	if (database) {
-		return database;
+async function connectToDatabase(): Promise<Db> {
+	// 1. Si ya tenemos la conexión en caché (reutilización de la instancia de la Lambda)
+	if (cachedClient && cachedDb) {
+		return cachedDb;
 	}
 
-	// Retrieve MongoDB connection string from environment variables
 	const uri = process.env.MONGODB_URI;
-
 	if (!uri) {
 		throw new Error(
-			"MONGODB_URI environment variable is not defined. Please check your .env file and ensure it contains a valid MongoDB connection string."
+			"MONGODB_URI environment variable is not defined. Please check your .env file."
 		);
 	}
 
 	try {
-		// Create new MongoDB client instance
-		client = new MongoClient(uri, {
-			// Set application name
+		// 2. Configurar el cliente con optimizaciones estrictas para Serverless
+		const client = new MongoClient(uri, {
 			appName: "Rifas",
+			// Configuraciones críticas para entornos Serverless:
+			maxPoolSize: 10,     // Limita las conexiones por instancia de Lambda para no saturar Atlas
+			minPoolSize: 0,      // Permite que las conexiones bajen a 0 cuando la función esté inactiva
+			connectTimeoutMS: 5000, // No dejes que la petición se quede colgada infinitamente si la DB cae
+			socketTimeoutMS: 30000,
 		});
 
-		// Connect to MongoDB
+		console.log("Iniciando nueva conexión a MongoDB...");
 		await client.connect();
+		const database = client.db("rifas");
 
-		// Get reference to the db
-		database = client.db("rifas");
+		// 3. Guardar en la caché local de la instancia actual
+		cachedClient = client;
+		cachedDb = database;
 
-		return database;
+		// 4. Guardar en el objeto global de Node (Crucial para el entorno de desarrollo local y Vercel)
+		(global as any).mongoClient = client;
+		(global as any).mongoDb = database;
+
+		console.log("Conexión exitosa a MongoDB.");
+		return cachedDb;
 	} catch (error) {
+		console.error("Fallo crítico al conectar a MongoDB:", error);
 		throw error;
 	}
 }
 
-let connect$: Promise<Db>;
-/**
- * Establishes connection to MongoDB by using the connection string from environment variables
- *
- * @returns Promise<Db> - The connected database instance
- * @throws Error if connection fails or if MONGODB_URI is not provided
- */
-async function connectToDatabase(): Promise<Db> {
-	// connect$ only gets assigned exactly once on the first request, ensuring all subsequent requests use the same connect$ promise.
-	connect$ ??= _connectToDatabase();
-	return await connect$;
-}
-
-/**
- * Gets a reference to a specific collection in the database
- *
- * @param collectionName - Name of the collection to access
- * @returns Collection instance
- * @throws Error if database is not connected
- */
 function getCollection<T extends Document>(collectionName: string): Collection<T> {
-	if (!database) {
-		throw new Error("Database not connected.");
+	// Intentamos recuperar la base de datos de la caché global si existe
+	const db = cachedDb || (global as any).mongoDb;
+
+	if (!db) {
+		throw new Error("Database not connected. Asegúrate de llamar a connectToDatabase() antes de interactuar con los modelos.");
 	}
 
-	return database.collection(collectionName);
+	return db.collection(collectionName);
 }
 
-/**
- * Closes the database connection
- * This should be called when the application is shutting down
- */
 async function closeDatabaseConnection(): Promise<void> {
-	if (client) {
-		await client.close();
+	// En Serverless casi nunca cerramos la conexión manualmente porque queremos reutilizarla,
+	// pero lo dejamos para cuando se ejecute localmente (SIGINT/SIGTERM).
+	if (cachedClient) {
+		await cachedClient.close();
+		cachedClient = null;
+		cachedDb = null;
+		delete (global as any).mongoClient;
+		delete (global as any).mongoDb;
+		console.log("Conexión a MongoDB cerrada limpiamente.");
 	}
 }
 
-export { connectToDatabase, getCollection, closeDatabaseConnection, };
+export { connectToDatabase, getCollection, closeDatabaseConnection };

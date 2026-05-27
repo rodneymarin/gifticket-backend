@@ -1,5 +1,6 @@
 import RifasController from "../controllers/rifas.controller.js";
 import AuthMiddleware from "../middlewares/auth.middleware.js";
+import DbConnectionMiddleware from "../middlewares/dbconnection.middleware.ts";
 import ValidationMiddleware from "../middlewares/validation.middleware.js";
 import rifaSchema, { updateRifaSchema } from "../validations/rifa.schema.js";
 import BaseRouter, { type RouteConfig } from "./router.js";
@@ -13,6 +14,7 @@ class RifasRouter extends BaseRouter {
 				method: "get",
 				path: "/",
 				middlewares: [
+					DbConnectionMiddleware.connectToDatabase,
 					AuthMiddleware.authenticateUser
 				],
 				handler: RifasController.getRifasSummaryByUser
@@ -23,6 +25,7 @@ class RifasRouter extends BaseRouter {
 				method: "get",
 				path: "/:id",
 				middlewares: [
+					DbConnectionMiddleware.connectToDatabase,
 					AuthMiddleware.authenticateUser
 				],
 				handler: RifasController.getRifa
@@ -33,6 +36,7 @@ class RifasRouter extends BaseRouter {
 				method: "post",
 				path: "/create",
 				middlewares: [
+					DbConnectionMiddleware.connectToDatabase,
 					AuthMiddleware.authenticateUser,
 					ValidationMiddleware.validateBody(rifaSchema)
 				],
@@ -44,6 +48,7 @@ class RifasRouter extends BaseRouter {
 				method: "patch",
 				path: "/update/:id",
 				middlewares: [
+					DbConnectionMiddleware.connectToDatabase,
 					AuthMiddleware.authenticateUser,
 					ValidationMiddleware.validateBody(updateRifaSchema)
 				],
@@ -55,6 +60,7 @@ class RifasRouter extends BaseRouter {
 				method: "delete",
 				path: "/delete/:id",
 				middlewares: [
+					DbConnectionMiddleware.connectToDatabase,
 					AuthMiddleware.authenticateUser,
 				],
 				handler: RifasController.removeRifa

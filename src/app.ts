@@ -15,28 +15,18 @@ export default class App {
 	}
 
 	private initMiddlewares(): void {
-		// this.app.use(cors({
-		// 	origin: [
-		// 		'http://localhost:3000', // your frontend url
-		// 		'https://gifticket.rodneymarin.com' // your production url optional
-		// 	],
-		// 	methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
-		// 	credentials: true,
-		// 	optionsSuccessStatus: 200
-		// }));
-		this.app.use(async (req, res, next) => {
-			try {
-				// Forzamos a que resuelva la conexión antes de tocar cualquier controlador o ruta
-				await connectToDatabase();
-				next();
-			} catch (error) {
-				console.error("Error conectando a la base de datos en la petición activa:", error);
-				res.status(500).json({
-					status: "error",
-					message: "No se pudo establecer conexión con la base de datos remota."
-				});
-			}
-		});
+		// this.app.use(async (req, res, next) => {
+		// 	try {
+		// 		await connectToDatabase();
+		// 		next();
+		// 	} catch (error) {
+		// 		console.error("Error conectando a la base de datos en la petición activa:", error);
+		// 		res.status(500).json({
+		// 			status: "error",
+		// 			message: "No se pudo establecer conexión con la base de datos remota."
+		// 		});
+		// 	}
+		// });
 
 		this.app.use((req, res, next) => {
 			if (req.method === 'OPTIONS') {
