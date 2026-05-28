@@ -3,26 +3,26 @@ import { ZodError } from "zod";
 import type { ZodType } from "zod";
 import Send from "../utils/response.utils.js";
 
-export default class ValidationMiddleware {
-	static validateBody(schema: ZodType) {
-		return (req: Request, res: Response, next: NextFunction) => {
-			try {
-				schema.parse(req.body);
-				next();
-			} catch (error) {
-				if (error instanceof ZodError) {
-					const formattedErrors: Record<string, string[]> = {};
+function validateBodyMiddleware(schema: ZodType) {
+	return (req: Request, res: Response, next: NextFunction) => {
+		try {
+			schema.parse(req.body);
+			next();
+		} catch (error) {
+			if (error instanceof ZodError) {
+				const formattedErrors: Record<string, string[]> = {};
 
-					error.issues.forEach((err) => {
-						const field = err.path.join(".");
-						if (!formattedErrors[field]) {
-							formattedErrors[field] = [];
-						}
-						formattedErrors[field].push(err.message);
-					});
-					return Send.validationErrors(res, formattedErrors);
-				}
+				error.issues.forEach((err) => {
+					const field = err.path.join(".");
+					if (!formattedErrors[field]) {
+						formattedErrors[field] = [];
+					}
+					formattedErrors[field].push(err.message);
+				});
+				return Send.validationErrors(res, formattedErrors);
 			}
-		};
-	}
+		}
+	};
 }
+
+export { validateBodyMiddleware };

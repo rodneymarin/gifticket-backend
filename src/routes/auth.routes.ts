@@ -1,75 +1,28 @@
-import AuthController from "../controllers/auth.controller.js";
-import AuthMiddleware from "../middlewares/auth.middleware.js";
-import DbConnectionMiddleware from "../middlewares/dbconnection.middleware.js";
-import ValidationMiddleware from "../middlewares/validation.middleware.js";
+import { Router } from "express";
+import { loginController, logoutController, refreshTokenController, registerUserController, userInfoController, validateUserController } from "../controllers/auth.controller.js";
+import { authenticateUserMiddleware, refreshTokenValidationMiddleware, tokenValidationMiddleware } from "../middlewares/auth.middleware.js";
+import { connectToDbMiddleware } from "../middlewares/dbconnection.middleware.js";
+import { validateBodyMiddleware } from "../middlewares/validation.middleware.js";
 import authSchema from "../validations/auth.schema.js";
-import BaseRouter, { type RouteConfig } from "./router.js";
 
-class AuthRouter extends BaseRouter {
-	protected routes(): RouteConfig[] {
-		return [
-			//login
-			{
-				method: "post",
-				path: "/login",
-				middlewares: [
-					DbConnectionMiddleware.connectToDatabase,
-					ValidationMiddleware.validateBody(authSchema.loginSchema)
-				],
-				handler: AuthController.login
-			},
-			//register
-			{
-				method: "post",
-				path: "/register",
-				middlewares: [
-					DbConnectionMiddleware.connectToDatabase,
-					ValidationMiddleware.validateBody(authSchema.registerUserSchema)
-				],
-				handler: AuthController.register
-			},
-			//logout
-			{
-				method: "post",
-				path: "/logout",
-				middlewares: [
-					DbConnectionMiddleware.connectToDatabase,
-					AuthMiddleware.authenticateUser
-				],
-				handler: AuthController.logout
-			},
-			//refresh token
-			{
-				method: "post",
-				path: "/refresh-token",
-				middlewares: [
-					DbConnectionMiddleware.connectToDatabase,
-					AuthMiddleware.refreshTokenValidation
-				],
-				handler: AuthController.refreshToken
-			},
-			//validate token
-			{
-				method: "post",
-				path: "/validate-token",
-				middlewares: [
-					DbConnectionMiddleware.connectToDatabase,
-					AuthMiddleware.tokenValidation
-				],
-				handler: AuthController.validate
-			},
-			//get user info
-			{
-				method: "get",
-				path: "/me",
-				middlewares: [
-					DbConnectionMiddleware.connectToDatabase,
-					AuthMiddleware.tokenValidation
-				],
-				handler: AuthController.userInfo
-			}
-		];
-	}
-}
+const router = Router();
 
-export default new AuthRouter;
+//Login
+router.post("/login", connectToDbMiddleware, validateBodyMiddleware(authSchema.loginSchema), loginController);
+
+//Register
+router.post("/register", connectToDbMiddleware, validateBodyMiddleware(authSchema.registerUserSchema), registerUserController);
+
+//Logout
+router.post("/logout", connectToDbMiddleware, authenticateUserMiddleware, logoutController);
+
+//Refresh
+router.post("/refresh-token", connectToDbMiddleware, refreshTokenValidationMiddleware, refreshTokenController);
+
+//Validate
+router.post("/validate-token", connectToDbMiddleware, tokenValidationMiddleware, validateUserController);
+
+//Me
+router.get("/me", connectToDbMiddleware, tokenValidationMiddleware, userInfoController);
+
+export default router;

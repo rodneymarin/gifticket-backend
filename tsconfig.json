@@ -18,15 +18,10 @@
 		"skipLibCheck": true,
 		"esModuleInterop": true,
 		"outDir": "./dist",
-		//"rootDir": "./src",
-		"rootDirs": [
-			"./src",
-			"./api"
-		],
+		"rootDir": "./src",
 		"noEmit": false,
 	},
 	"include": [
 		"src/**/*",
-		"api/**/*"
 	]
 }

@@ -1,28 +1,68 @@
 import "dotenv/config";
-import App from "./app.js";
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import "dotenv/config";
+import express from "express";
+import authRoutes from "../src/routes/auth.routes.js";
+import rifasRoutes from "../src/routes/rifas.routes.js";
+import { closeDatabaseConnection } from "./config/mongo.js";
 
-const app = new App;
+const app = express();
 
+const ALLOWED_ORIGINS = ["http://localhost:3000", "https://rifas-frontend.vercel.app", "https://rifas-frontend.rodneymarin.com"];
 
-app.start();
+// app.use(
+// 	cors({
+// 		origin: (origin, callback) => {
+// 			if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+// 				callback(null, true);
+// 			} else {
+// 				callback(null, false); // Bloquea sin tirar excepción 500 en Vercel
+// 			}
+// 		},
+// 		methods: "GET,OPTIONS,PATCH,DELETE,POST,PUT",
+// 		credentials: true,
+// 		allowedHeaders: "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization",
+// 		optionsSuccessStatus: 200
+// 	})
+// );
+
+app.use((req, res, next) => {
+	if (req.method === 'OPTIONS') {
+		res.status(200).send('OK');
+		return;
+	}
+	next();
+});
+
+app.use(express.json());
+app.use(cookieParser());
+
+app.use("/rifas", rifasRoutes);
+app.use("/auth", authRoutes);
 
 process.on("SIGINT", () => {
 	console.log("Received SIGINT. Shutting down gracefully...");
-	app.stop();
+	closeDatabaseConnection();
 	process.exit(0);
 });
 
 process.on("SIGTERM", () => {
 	console.log("Received SIGTERM. Shutting down gracefully...");
-	app.stop();
+	closeDatabaseConnection();
 	process.exit(0);
 });
-// } else {
-// 	const { connectToDatabase } = await import("./config/mongo.js");
-// 	connectToDatabase().catch((err) => console.error("Error conectando a DB en Vercel", err));
-// }
 
-//export default app.app;
+try {
+	const PORT = process.env.PORT || 5001;
+	console.log("Iniciando API de Gifticket...");
 
-// Export the app for testing
-//export { app };
+	app.listen(PORT, () => {
+		console.log(`Escuchando en puerto ${PORT}`);
+	});
+} catch (error) {
+	console.log(`Fallo al iniciar el servidor`, error);
+	process.exit(1);
+}
+
+export default app;
