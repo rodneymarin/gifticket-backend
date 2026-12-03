@@ -2,6 +2,7 @@ import "./config/env.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import { promises as dns } from "node:dns";
 import { MongoClient } from "mongodb";
 import authRoutes from "./routes/auth.routes.js";
 import rifasRoutes from "./routes/rifas.routes.js";
@@ -46,19 +47,30 @@ app.get("/health/db", async (_req, res) => {
 		return;
 	}
 
+	const hostname = new URL(uri).hostname;
+	let dnsStatus: unknown;
+	try {
+		const srv = await dns.resolveSrv(`_mongodb._tcp.${hostname}`);
+		dnsStatus = { ok: true, records: srv.length };
+	} catch (error) {
+		dnsStatus = { ok: false, errorCode: (error as { code?: string; })?.code ?? null };
+	}
+
 	let client: MongoClient | undefined;
 	try {
 		client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
 		await client.connect();
 		const databaseName = decodeURIComponent(new URL(uri).pathname.slice(1));
 		await client.db(databaseName).command({ ping: 1 });
-		res.json({ hasMongoUri: true, connected: true, databaseName });
+		res.json({ hasMongoUri: true, hostname, dnsStatus, connected: true, databaseName });
 	} catch (error) {
 		res.json({
 			hasMongoUri: true,
+			hostname,
+			dnsStatus,
 			connected: false,
 			errorName: error instanceof Error ? error.name : "unknown",
-			errorCode: (error as { code?: number; })?.code ?? null,
+			errorCode: (error as { code?: string; })?.code ?? null,
 		});
 	} finally {
 		await client?.close();
