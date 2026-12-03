@@ -14,6 +14,7 @@ async function fetchRifasSummaryByUserService(userId: string): Promise<RifaSumma
 				name: data.name,
 				userId: data.userId,
 				maxNumber: data.maxNumber,
+				startNumber: data.startNumber,
 				disabled: data.disabled,
 				title: data.title,
 				body: data.body,

@@ -76,6 +76,13 @@ async function updateRifaController(req: Request, res: Response): Promise<void> 
 			res.status(404).json({ status: 404, message: "Rifa no encontrada" });
 			return;
 		}
+		if (body.startNumber !== undefined && body.startNumber !== existingRifa.startNumber && existingRifa.getSoldTickets() > 0) {
+			res.status(422).json({
+				status: 422,
+				message: "No se puede cambiar la numeración inicial si la rifa ya tiene tickets vendidos"
+			});
+			return;
+		}
 		const updateDataRifa: Partial_RifaDBData = {
 			...body,
 		};

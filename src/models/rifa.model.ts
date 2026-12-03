@@ -6,6 +6,7 @@ interface RifaDBData {
 	name: string;
 	userId: string;
 	maxNumber: number;
+	startNumber?: 0 | 1;
 	disabled: boolean;
 	title: string;
 	body?: string;
@@ -17,6 +18,7 @@ interface RifaSummary {
 	id: string;
 	name: string;
 	maxNumber: number;
+	startNumber: 0 | 1;
 	disabled: boolean;
 	title: string;
 	body?: string | undefined;
@@ -31,6 +33,7 @@ class Rifa {
 	name: string;
 	userId: string;
 	maxNumber: number;
+	startNumber: 0 | 1;
 	disabled: boolean;
 	title: string;
 	body?: string;
@@ -42,6 +45,7 @@ class Rifa {
 		this.name = data.name;
 		this.userId = data.userId;
 		this.maxNumber = data.maxNumber;
+		this.startNumber = data.startNumber === 0 ? 0 : 1;
 		this.disabled = data.disabled;
 		this.title = data.title;
 		if (data.body) this.body = data.body;
