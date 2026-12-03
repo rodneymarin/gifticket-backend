@@ -2,8 +2,8 @@ import "./config/env.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
-import authRoutes from "../src/routes/auth.routes.js";
-import rifasRoutes from "../src/routes/rifas.routes.js";
+import authRoutes from "./routes/auth.routes.js";
+import rifasRoutes from "./routes/rifas.routes.js";
 import { closeDatabaseConnection } from "./config/mongo.js";
 
 const app = express();

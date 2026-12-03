@@ -26,6 +26,10 @@ async function getRifaController(req: Request, res: Response): Promise<void> {
 		const rifaId = req.params.id as string;
 
 		const rifa = await fetchRifaService(userId, rifaId);
+		if (!rifa) {
+			res.status(404).json({ status: 404, message: "Rifa no encontrada" });
+			return;
+		}
 		const response = {
 			status: "success",
 			data: rifa,
@@ -64,9 +68,14 @@ async function createRifaController(req: Request, res: Response): Promise<void> 
 
 async function updateRifaController(req: Request, res: Response): Promise<void> {
 	try {
-		//const userId: string = (req as any).userId;
+		const userId: string = (req as any).userId;
 		const body = (req as any).body;
 		const rifaId: string = (req as any).params.id;
+		const existingRifa = await fetchRifaService(userId, rifaId);
+		if (!existingRifa) {
+			res.status(404).json({ status: 404, message: "Rifa no encontrada" });
+			return;
+		}
 		const updateDataRifa: Partial_RifaDBData = {
 			...body,
 		};

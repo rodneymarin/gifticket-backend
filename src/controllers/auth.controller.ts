@@ -54,16 +54,20 @@ async function loginController(req: Request, res: Response) {
 }
 
 async function refreshTokenController(req: Request, res: Response) {
-	const refreshToken = req.cookies.refreshToken;
-	const userId = (req as any).userId;
-	if (!userId) {
-		console.error("No existe userId");
-		return Send.unauthorized(res, "No existe userId");
-	}
+	const refreshToken = req.cookies.refreshToken as string | undefined;
 	if (!refreshToken) {
-		console.error("No existe refresh token");
 		return Send.unauthorized(res, "No existe refresh token");
 	}
+
+	let userId: string;
+	try {
+		const decodedToken = jwt.verify(refreshToken, authConfig.jwtRefreshKey) as { userId: string; };
+		userId = decodedToken.userId;
+	} catch (error) {
+		console.error("Refresh token inválido o caducado", error);
+		return Send.unauthorized(res, "Refresh token inválido o caducado");
+	}
+
 	const user = await getUserByIdService(userId);
 	if (!user || !user.refreshToken) {
 		console.error("No existe refresh token");
@@ -126,7 +130,7 @@ async function logoutController(req: Request, res: Response) {
 	if (!user) {
 		return Send.unauthorized(res);
 	}
-	updateUserService({ id: userId, refreshToken: "" });
+	await updateUserService({ id: userId, refreshToken: "" });
 	return Send.success(res, "Logout exitoso");
 }
 
