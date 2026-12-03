@@ -1,5 +1,23 @@
 import { MongoClient, Db, Collection, type Document } from "mongodb";
 
+/**
+ * La base de datos se toma del propio MONGODB_URI (por ejemplo, .../GifTickets).
+ * MONGODB_DB_NAME permite sobreescribirla si algún entorno lo necesita.
+ */
+function resolveDatabaseName(uri: string): string {
+	const configuredName = process.env.MONGODB_DB_NAME?.trim();
+	if (configuredName) {
+		return configuredName;
+	}
+
+	const databaseName = decodeURIComponent(new URL(uri).pathname.slice(1));
+	if (!databaseName) {
+		throw new Error("MONGODB_URI debe incluir el nombre de la base de datos (por ejemplo, mongodb+srv://.../GifTickets).");
+	}
+
+	return databaseName;
+}
+
 // Usamos el objeto 'global' de Node para mantener la conexión viva entre ejecuciones de la Lambda
 // Esto evita que en desarrollo local con recargas en caliente (hot reload) se dupliquen las conexiones.
 let cachedClient: MongoClient | null = (global as any).mongoClient || null;
@@ -21,7 +39,7 @@ async function connectToDatabase(): Promise<Db> {
 	try {
 		// 2. Configurar el cliente con optimizaciones estrictas para Serverless
 		const client = new MongoClient(uri, {
-			appName: "Rifas",
+			appName: "Gifticket",
 			// Configuraciones críticas para entornos Serverless:
 			maxPoolSize: 10,     // Limita las conexiones por instancia de Lambda para no saturar Atlas
 			minPoolSize: 0,      // Permite que las conexiones bajen a 0 cuando la función esté inactiva
@@ -31,7 +49,7 @@ async function connectToDatabase(): Promise<Db> {
 
 		console.log("Iniciando nueva conexión a MongoDB...");
 		await client.connect();
-		const database = client.db("rifas");
+		const database = client.db(resolveDatabaseName(uri));
 
 		// 3. Guardar en la caché local de la instancia actual
 		cachedClient = client;

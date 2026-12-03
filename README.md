@@ -95,10 +95,10 @@ The server starts on port `5001` by default (override with `PORT`).
 
 ### Environment variables
 
-Create a `.env` file at the root:
+Copy `.env.example` to `.env.local` at the root and fill in your values (see `.env.example` for the full list):
 
 ```env
-MONGODB_URI=mongodb://your-mongo-uri
+MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/GifTickets
 JWT_KEY=your-access-token-secret
 JWT_EXPIRATION=15m
 JWT_REFRESH_KEY=your-refresh-token-secret
@@ -106,7 +106,7 @@ JWT_REFRESH_EXPIRATION=7d
 PORT=5001
 ```
 
-The API needs a running MongoDB instance and its own JWT secrets for access and refresh tokens.
+The database name is read from `MONGODB_URI` (`GifTickets` in the example); set `MONGODB_DB_NAME` only if you need to override it. `.env.local` is git-ignored — in Vercel, define the same variables in the project settings. The API needs a reachable MongoDB cluster and its own JWT secrets for access and refresh tokens. Images are hosted by the frontend in Vercel Blob, so no storage configuration is needed here.
 
 ---
 
