@@ -43,10 +43,26 @@ app.use(cookieParser());
 app.get("/health/db", async (_req, res) => {
 	const uri = process.env.MONGODB_URI;
 	if (!uri) {
-		res.json({ hasMongoUri: false, connected: false, reason: "missing_env" });
+		res.json({
+		hasMongoUri: false,
+		connected: false,
+		reason: "missing_env",
+		envFlags: {
+			jwtKey: !!process.env.JWT_KEY,
+			jwtRefreshKey: !!process.env.JWT_REFRESH_KEY,
+			jwtExpiration: !!process.env.JWT_EXPIRATION,
+			jwtRefreshExpiration: !!process.env.JWT_REFRESH_EXPIRATION,
+		},
+	});
 		return;
 	}
 
+	const envFlags = {
+		jwtKey: !!process.env.JWT_KEY,
+		jwtRefreshKey: !!process.env.JWT_REFRESH_KEY,
+		jwtExpiration: !!process.env.JWT_EXPIRATION,
+		jwtRefreshExpiration: !!process.env.JWT_REFRESH_EXPIRATION,
+	};
 	const hostname = new URL(uri).hostname;
 	let dnsStatus: unknown;
 	try {
@@ -62,12 +78,13 @@ app.get("/health/db", async (_req, res) => {
 		await client.connect();
 		const databaseName = decodeURIComponent(new URL(uri).pathname.slice(1));
 		await client.db(databaseName).command({ ping: 1 });
-		res.json({ hasMongoUri: true, hostname, dnsStatus, connected: true, databaseName });
+		res.json({ hasMongoUri: true, hostname, dnsStatus, envFlags, connected: true, databaseName });
 	} catch (error) {
 		res.json({
 			hasMongoUri: true,
 			hostname,
 			dnsStatus,
+			envFlags,
 			connected: false,
 			errorName: error instanceof Error ? error.name : "unknown",
 			errorCode: (error as { code?: string; })?.code ?? null,
