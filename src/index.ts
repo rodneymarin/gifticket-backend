@@ -2,6 +2,7 @@ import "./config/env.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import { MongoClient } from "mongodb";
 import authRoutes from "./routes/auth.routes.js";
 import rifasRoutes from "./routes/rifas.routes.js";
 import { closeDatabaseConnection } from "./config/mongo.js";
@@ -36,6 +37,33 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 app.use(cookieParser());
+
+// Diagnóstico temporal (sin secretos): permite identificar por qué falla la BD en Vercel.
+app.get("/health/db", async (_req, res) => {
+	const uri = process.env.MONGODB_URI;
+	if (!uri) {
+		res.json({ hasMongoUri: false, connected: false, reason: "missing_env" });
+		return;
+	}
+
+	let client: MongoClient | undefined;
+	try {
+		client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+		await client.connect();
+		const databaseName = decodeURIComponent(new URL(uri).pathname.slice(1));
+		await client.db(databaseName).command({ ping: 1 });
+		res.json({ hasMongoUri: true, connected: true, databaseName });
+	} catch (error) {
+		res.json({
+			hasMongoUri: true,
+			connected: false,
+			errorName: error instanceof Error ? error.name : "unknown",
+			errorCode: (error as { code?: number; })?.code ?? null,
+		});
+	} finally {
+		await client?.close();
+	}
+});
 
 app.use("/rifas", rifasRoutes);
 app.use("/auth", authRoutes);
